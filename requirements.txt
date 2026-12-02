@@ -1,9 +1,5 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
-<<<<<<< HEAD
 streamlit>=1.50
-=======
-streamlit>=1.36
->>>>>>> 05b39291e408d369f3d72fafed0640abcab3248a
 torch
 torchvision
 numpy<2.3
