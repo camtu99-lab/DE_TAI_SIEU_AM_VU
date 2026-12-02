@@ -1,15 +1,5 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
-streamlit>=1.50
-=======
-=======
->>>>>>> 05b39291e408d369f3d72fafed0640abcab3248a
-=======
->>>>>>> 05b39291e408d369f3d72fafed0640abcab3248a
 --extra-index-url https://download.pytorch.org/whl/cpu
-streamlit>=1.36
->>>>>>> 05b39291e408d369f3d72fafed0640abcab3248a
+streamlit>=1.50
 torch
 torchvision
 numpy<2.3
