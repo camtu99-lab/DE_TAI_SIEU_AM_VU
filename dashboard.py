@@ -5,19 +5,34 @@ import ui_helpers as UI
 
 CSS = """
 <style>
-.block-container{padding-top:1rem;max-width:1500px}
-.hero{background:linear-gradient(100deg,#e8f1fb 0%,#f4f9ff 60%,#e6f6f6 100%);border-radius:14px;padding:20px 28px;margin-bottom:14px}
-.hero h1{margin:0;font-size:2rem;color:#17325c}.hero p{margin:4px 0 0;font-size:1.15rem;font-style:italic;color:#27507f}
-.card{background:#fff;border:1px solid #e3e9f2;border-radius:14px;padding:14px 18px;box-shadow:0 1px 4px rgba(30,60,110,.06);margin-bottom:12px}
-.card h3{margin:0 0 8px;font-size:1.1rem;color:#17325c}
+html{scroll-behavior:smooth}
+.block-container{padding-top:.6rem;max-width:1500px}
+header[data-testid="stHeader"]{background:transparent}
+.topbar{display:flex;align-items:center;gap:26px;padding:8px 6px 10px;border-bottom:1px solid #e3e9f2;margin-bottom:10px;flex-wrap:wrap}
+.topbar .logo{font-size:1.45rem;font-weight:800;color:#17325c}.topbar .logo span{color:#6a5acd}
+.topbar a{color:#27507f;text-decoration:none;font-weight:600;padding:7px 14px;border-radius:9px}.topbar a.on{background:#1f6fe0;color:#fff}
+.topbar .right{margin-left:auto}.topbar .right a{background:#1f4fa8;color:#fff}
+.hero{background:linear-gradient(100deg,#dfeaf9 0%,#eef5ff 55%,#dff3f3 100%);border-radius:14px;padding:26px 34px;margin-bottom:14px;position:relative;overflow:hidden}
+.hero h1{margin:0;font-size:2.1rem;color:#17325c}.hero p{margin:6px 0 0;font-size:1.2rem;font-style:italic;color:#27507f}
+.hero svg{position:absolute;right:30px;top:14px;opacity:.55}
+div[data-testid="stVerticalBlockBorderWrapper"]{border-radius:14px!important;border:1px solid #e3e9f2!important;box-shadow:0 1px 5px rgba(30,60,110,.07);background:#fff}
+.ct{font-size:1.08rem;font-weight:700;color:#17325c;margin:0 0 6px}
 .pill{border-radius:10px;padding:8px 14px;font-weight:700;font-size:1.25rem;display:inline-block}
 .pill.b{background:#e3f6ea;color:#1c6b3a}.pill.m{background:#fdeaea;color:#a12020}
-.bar{height:10px;border-radius:6px;background:#e9eef5;position:relative;margin:2px 0 8px}.bar>i{display:block;height:10px;border-radius:6px}
+.bar{height:10px;border-radius:6px;background:#e9eef5;margin:2px 0 8px}.bar>i{display:block;height:10px;border-radius:6px}
 .st{display:flex;gap:10px;align-items:center;border:1px solid #e3e9f2;border-radius:10px;padding:7px 10px;margin-bottom:6px;font-size:.88rem}
 .st.on{border:2px solid #f0a020;background:#fff6e6}.st small{display:block;color:#667}
+.ok{background:#e8f6ed;color:#1c6b3a;border-radius:8px;padding:6px 10px;font-size:.85rem}
 .flow{display:flex;gap:14px;align-items:stretch}.flow>div{flex:1;border-radius:12px;padding:10px 16px}
 .f1{background:#e8f0fb}.f2{background:#e6f6f4}.f3{background:#fdf1de}
+.ph{color:#8a97aa;text-align:center;padding:40px 10px;border:1px dashed #c9d3e2;border-radius:10px}
 </style>"""
+
+TOPBAR = """<div class="topbar"><div class="logo"><span>&#127895;</span> BreastVision-XAI</div>
+<a class="on" href="#trang-chu">Trang chủ</a><a href="#phan-tich">Phân tích ảnh</a><a href="#do-tin-cay">Độ tin cậy AI</a><a href="#phuong-phap">Phương pháp</a><a href="#bao-cao">Báo cáo</a>
+<div class="right"><a href="#phan-tich">Tải ảnh lên</a></div></div>
+<div id="trang-chu"></div><div class="hero"><svg width="260" height="80" viewBox="0 0 260 80"><polyline points="0,40 60,40 75,10 95,70 110,40 260,40" fill="none" stroke="#5b8bd6" stroke-width="3"/></svg>
+<h1>Hệ thống AI phân tích ảnh siêu âm vú</h1><p>Không chỉ dự đoán – Kiểm chứng trước khi tin tưởng</p></div>"""
 
 STATUS_INFO = [(SP.STATUS_NONE, 'Chưa thấy dấu hiệu nguy cơ sai theo ngưỡng đã khóa (không phải xác nhận đúng)', '#2e9d57'),
                (SP.STATUS_REVIEW, 'Có dấu hiệu bất định, nên xem xét lại', '#f0a020'),
@@ -30,7 +45,7 @@ def gauge(risk, color, level):
     return (f'<div style="text-align:center"><svg width="170" height="170" viewBox="0 0 140 140"><circle cx="70" cy="70" r="52" fill="none" stroke="#e9eef5" stroke-width="14"/>'
             f'<circle cx="70" cy="70" r="52" fill="none" stroke="{color}" stroke-width="14" stroke-linecap="round" stroke-dasharray="{d:.1f} {c:.1f}" transform="rotate(-90 70 70)"/>'
             f'<text x="70" y="68" text-anchor="middle" font-size="28" font-weight="700" fill="#17325c">{risk:.2f}</text>'
-            f'<text x="70" y="88" text-anchor="middle" font-size="11" fill="#556">nguy cơ {level}</text></svg></div>')
+            f'<text x="70" y="88" text-anchor="middle" font-size="11" fill="#556">nguy cơ ({level})</text></svg></div>')
 
 
 def evidence_in_lesion(ev, mask):
@@ -41,84 +56,133 @@ def evidence_in_lesion(ev, mask):
     return float(e[m].sum() / (e.sum() + 1e-12))
 
 
-def report_text(out, ev_share, t):
-    return '\n'.join(['BreastVision-XAI V4 (BUS-VERIFY) - tóm tắt kết quả (công cụ nghiên cứu, không dùng để chẩn đoán)',
-                      f"Dự đoán: {'ác tính' if out['label']=='malignant' else 'lành tính'}; xác suất ác tính {out['p_malignant']*100:.1f}%",
-                      f"Điểm nguy cơ dự đoán sai: {out['risk']:.3f}; trạng thái: {out['status']}",
-                      f"Ngưỡng đã khóa: xem xét lại >= {t['t_review']:.3f}; nguy cơ cao >= {t['t_high']:.3f}",
-                      f"Tỉ lệ bằng chứng trong vùng phân vùng: {ev_share*100:.1f}%" if ev_share is not None else 'Không có mặt nạ phân vùng',
-                      f"Thời gian suy luận CPU: {out['inference_seconds']:.1f} giây"])
+def risk_level(risk, policy):
+    return 'thấp' if risk < policy['t_review'] else ('trung bình' if risk < policy['t_high'] else 'cao')
 
 
-def render_results(out, policy, version=''):
-    st.markdown(CSS, unsafe_allow_html=True)
+def cf_example(out):
+    """Ảnh phản thực minh họa: làm mờ vùng tổn thương dự đoán bằng đúng phép 'blur' của bộ kiểm chứng. Trả (ảnh, dp, dz, flip) hoặc None."""
+    from src import counterfactual_verifier as CF
+    ex = out['extra']; m = ex.get('mask')
+    if m is None or not np.asarray(m).any():
+        return None
+    img2 = CF.apply_op(out['image'], np.asarray(m) > 0, 'blur', np.random.default_rng(0))
+    r = pd.DataFrame(ex.get('cf_records') or [])
+    if len(r):
+        s = r[(r.group == 'region') & (r.region == 'lesion') & (r.op == 'blur')]
+        if len(s):
+            return img2, float(s.dp.iloc[0]), float(s.dz.iloc[0]), bool(s.flip.iloc[0])
+    return img2, None, None, None
+
+
+def pdf_report(out, policy):
+    import io, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
+    ex = out['extra']; ev = evidence_in_lesion(ex.get('evidence'), ex.get('mask')); mal = out['label'] == 'malignant'
+    fig = plt.figure(figsize=(8.27, 11.69)); fig.suptitle('BreastVision-XAI V4 (BUS-VERIFY) - Báo cáo phân tích', fontsize=15, fontweight='bold', y=0.97)
+    for k, (im, t) in enumerate([(out['image'], 'Ảnh đầu vào'), (UI.overlay_mask(out['image'], ex.get('mask')), 'Vùng tổn thương'), (UI.overlay_evidence(out['image'], ex.get('evidence')), 'Bản đồ bằng chứng')]):
+        ax = fig.add_axes([0.05 + k * 0.31, 0.62, 0.29, 0.25]); ax.imshow(im); ax.set_title(t, fontsize=10); ax.axis('off')
+    lines = [f"Dự đoán của mô hình: {'ÁC TÍNH' if mal else 'LÀNH TÍNH'} (xác suất ác tính {out['p_malignant']*100:.1f}%)",
+             f"Điểm nguy cơ mô hình dự đoán SAI: {out['risk']:.3f} ({risk_level(out['risk'], policy)})", f"Trạng thái cảnh báo: {out['status']}",
+             f"Ngưỡng đã khóa: xem xét lại >= {policy['t_review']:.3f}; nguy cơ cao >= {policy['t_high']:.3f}",
+             f"Tỉ lệ bằng chứng nằm trong vùng phân vùng: {ev*100:.1f}%" if ev is not None else 'Không có mặt nạ phân vùng.',
+             f"Thời gian suy luận trên CPU: {out['inference_seconds']:.1f} giây", '',
+             'Lưu ý: xác suất ác tính và điểm nguy cơ sai là hai đại lượng khác nhau.', 'Công cụ nghiên cứu, không dùng để chẩn đoán, không thay thế bác sĩ.']
+    fig.text(0.06, 0.56, '\n'.join(lines), va='top', fontsize=10.5, linespacing=1.9)
+    b = io.BytesIO(); fig.savefig(b, format='pdf'); plt.close(fig); return b.getvalue()
+
+
+def page(out_getter, policy, input_slot, version=''):
+    """Dựng cả trang. input_slot(container) vẽ thẻ 'Ảnh siêu âm đầu vào' (tải ảnh + nút). out=None khi chưa phân tích."""
+    st.markdown(CSS, unsafe_allow_html=True); st.markdown(TOPBAR, unsafe_allow_html=True)
+    st.markdown('<div id="phan-tich"></div>', unsafe_allow_html=True)
+    cA, cB, cC = st.columns([1, 1.55, 1.1])
+    with cA:
+        box = st.container(border=True); box.markdown('<div class="ct">Ảnh siêu âm đầu vào</div>', unsafe_allow_html=True); input_slot(box)
+    out = out_getter()
+    if out is None:
+        with cB:
+            with st.container(border=True):
+                st.markdown('<div class="ct">Kết quả phân tích AI</div><div class="ph">Tải ảnh và bấm “Phân tích ngay” để xem kết quả.</div>', unsafe_allow_html=True)
+        with cC:
+            with st.container(border=True):
+                st.markdown('<div class="ct">Nguy cơ dự đoán sai</div><div class="ph">Chưa có kết quả.</div>', unsafe_allow_html=True)
+        return
     img, ex = out['image'], out['extra']; mal = out['label'] == 'malignant'; p = out['p_malignant']
-    status = out['status']; risk = out['risk']
-    level = 'thấp' if risk < policy['t_review'] else ('trung bình' if risk < policy['t_high'] else 'cao')
+    status = out['status']; risk = out['risk']; level = risk_level(risk, policy)
     color = next(c for s, _, c in STATUS_INFO if s == status)
     ev_share = evidence_in_lesion(ex.get('evidence'), ex.get('mask'))
+    no_mask = not np.asarray(ex.get('mask', 0)).any()
+    with cB:
+        with st.container(border=True):
+            st.markdown('<div class="ct">Kết quả phân tích AI</div>', unsafe_allow_html=True)
+            k1, k2 = st.columns(2)
+            with k1:
+                st.markdown('**Phân loại tổn thương**')
+                st.markdown(f'<span class="pill {"m" if mal else "b"}">{"Ác tính" if mal else "Lành tính"}</span> <small>(dự đoán chính)</small>', unsafe_allow_html=True)
+                st.markdown('**Xác suất dự đoán**')
+                for nm, v, col in (('Lành tính', 1 - p, '#2f6fd0'), ('Ác tính', p, '#19b5b0')):
+                    st.markdown(f'{nm}: **{v:.2f}** ({v*100:.1f}%)<div class="bar"><i style="width:{v*100:.1f}%;background:{col}"></i></div>', unsafe_allow_html=True)
+                st.info(f"**Kết luận:** mô hình dự đoán {'ác tính' if mal else 'lành tính'}. Nguy cơ mô hình dự đoán sai ở mức {level} ({risk:.2f}). Hai đại lượng này khác nhau.")
+            with k2:
+                st.markdown('**Kết quả phân vùng tổn thương**')
+                st.image(UI.overlay_mask(img, ex.get('mask')), width='stretch')
+                st.caption('Vùng tô: tổn thương do mô hình phân vùng.' if not no_mask else '')
+                if no_mask:
+                    st.warning('Mô hình không phân vùng được tổn thương trên ảnh này.')
+    with cC:
+        with st.container(border=True):
+            st.markdown('<div id="do-tin-cay"></div><div class="ct">Nguy cơ dự đoán sai</div>', unsafe_allow_html=True)
+            g, s = st.columns([1, 1.5])
+            g.markdown(gauge(risk, color, level), unsafe_allow_html=True)
+            s.markdown(''.join(f'<div class="st {"on" if st_==status else ""}"><span style="color:{c}">●</span><div><b>{st_}</b><small>{d}</small></div></div>' for st_, d, c in STATUS_INFO), unsafe_allow_html=True)
+            if out.get('oos_reasons'):
+                st.caption('Lý do ngoài phạm vi: ' + '; '.join(UI.OOS_VI.get(r, r) for r in out['oos_reasons']))
+            st.caption(f"Ngưỡng đã khóa: xem xét lại ≥ {policy['t_review']:.3f}; nguy cơ cao ≥ {policy['t_high']:.3f}.")
 
-    a, b = st.columns([1.55, 1.1])
-    with a:
-        st.markdown('<div class="card"><h3>Kết quả phân tích AI</h3>', unsafe_allow_html=True)
-        k1, k2 = st.columns([1, 1])
-        with k1:
-            st.markdown('**Phân loại tổn thương**')
-            st.markdown(f'<span class="pill {"m" if mal else "b"}">{"Ác tính" if mal else "Lành tính"}</span> <small>(dự đoán của mô hình)</small>', unsafe_allow_html=True)
-            st.markdown('**Xác suất mô hình dự đoán**')
-            for nm, v, col in (('Lành tính', 1 - p, '#2f6fd0'), ('Ác tính', p, '#19b5b0')):
-                st.markdown(f'{nm}: **{v:.2f}** ({v*100:.1f}%)<div class="bar"><i style="width:{v*100:.1f}%;background:{col}"></i></div>', unsafe_allow_html=True)
-            st.info(f"**Kết luận:** mô hình dự đoán {'ác tính' if mal else 'lành tính'}. Điểm nguy cơ dự đoán sai là {risk:.2f} ({level}), trạng thái: {status}. Đây là hai đại lượng khác nhau.")
-        with k2:
-            st.markdown('**Kết quả phân vùng tổn thương**')
-            st.image(UI.overlay_mask(img, ex.get('mask')), width='stretch')
-            if not np.asarray(ex.get('mask', 0)).any():
-                st.warning('Mô hình không phân vùng được tổn thương trên ảnh này.')
-        st.markdown('</div>', unsafe_allow_html=True)
-    with b:
-        st.markdown('<div class="card"><h3>Nguy cơ dự đoán sai</h3>', unsafe_allow_html=True)
-        g, s = st.columns([1, 1.5])
-        g.markdown(gauge(risk, color, level), unsafe_allow_html=True)
-        s.markdown(''.join(f'<div class="st {"on" if st_==status else ""}"><span style="color:{c}">●</span><div><b>{st_}</b><small>{d}</small></div></div>' for st_, d, c in STATUS_INFO), unsafe_allow_html=True)
-        if out.get('oos_reasons'):
-            st.caption('Lý do ngoài phạm vi: ' + '; '.join(UI.OOS_VI.get(r, r) for r in out['oos_reasons']))
-        st.caption(f"Ngưỡng đã khóa: xem xét lại ≥ {policy['t_review']:.3f}; nguy cơ cao ≥ {policy['t_high']:.3f}.")
-        st.markdown('</div>', unsafe_allow_html=True)
-
-    c1, c2, c3, c4 = st.columns([1, 1.25, 1, 1])
+    c1, c2, c3, c4 = st.columns([1, 1.3, 1, 1])
     with c1:
-        st.markdown('<div class="card"><h3>Bản đồ bằng chứng</h3>', unsafe_allow_html=True)
-        st.image(UI.overlay_evidence(img, ex.get('evidence')), width='stretch')
-        st.metric('Tỉ lệ bằng chứng nằm trong vùng phân vùng', f'{ev_share*100:.1f}%' if ev_share is not None else 'không có')
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown('<div class="ct">Bản đồ bằng chứng</div>', unsafe_allow_html=True)
+            st.image(UI.overlay_evidence(img, ex.get('evidence')), width='stretch')
+            st.metric('Bằng chứng nằm trong vùng phân vùng', f'{ev_share*100:.1f}%' if ev_share is not None else 'không có')
+    ex_cf = cf_example(out)
     with c2:
-        st.markdown('<div class="card"><h3>Kiểm chứng phản thực</h3>', unsafe_allow_html=True)
-        tab = UI.cf_region_table(ex.get('cf_records'))
-        if tab.empty:
-            st.warning('Không thực hiện được kiểm chứng phản thực (không có mặt nạ hợp lệ).')
-        else:
-            st.dataframe(tab.style.format({'Độ nhạy |Δlogit|': '{:.3f}', 'Tỉ lệ đổi nhãn': '{:.0%}'}), hide_index=True, width='stretch')
-            les = tab[tab['Vùng'] == UI.REGION_VI['lesion']]
-            if len(les):
-                st.caption('Đảo nhãn khi can thiệp tổn thương: ' + ('có' if les['Tỉ lệ đổi nhãn'].iloc[0] > 0 else 'không') + '. Đây là phép khảo sát, chưa phải bằng chứng nhân quả.')
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown('<div class="ct">Kiểm chứng phản thực</div>', unsafe_allow_html=True)
+            if ex_cf is None:
+                st.warning('Không thực hiện được kiểm chứng phản thực (không có mặt nạ hợp lệ).')
+            else:
+                a, b = st.columns(2)
+                a.image(img, caption=f"Ảnh gốc (dự đoán: {'ác tính' if mal else 'lành tính'})", width='stretch')
+                b.image(ex_cf[0], caption='Ảnh phản thực (làm mờ vùng tổn thương)', width='stretch')
+                if ex_cf[1] is not None:
+                    st.markdown(f"Đảo nhãn: **{'Có' if ex_cf[3] else 'Không'}** · Δ xác suất: **{ex_cf[1]:+.3f}** · Δ logit: **{ex_cf[2]:+.3f}**")
+            tab = UI.cf_region_table(ex.get('cf_records'))
+            if not tab.empty:
+                st.dataframe(tab.style.format({'Độ nhạy |Δlogit|': '{:.3f}', 'Tỉ lệ đổi nhãn': '{:.0%}'}), hide_index=True, width='stretch')
+                st.caption('Phép khảo sát so tác động của can thiệp vùng thật với vùng đối chứng; chưa phải bằng chứng nhân quả.')
     with c3:
-        st.markdown('<div class="card"><h3>Độ ổn định</h3>', unsafe_allow_html=True)
-        vp = np.asarray(ex.get('view_probs'))
-        if vp.ndim == 2 and vp.shape[1] == 2:
-            df = pd.DataFrame({'Lành tính': vp[:, 0], 'Ác tính': vp[:, 1]}, index=range(1, len(vp) + 1)); df.index.name = 'Góc nhìn (TTA)'
-            st.line_chart(df, height=190, y_label='Xác suất')
-            st.caption(f'Ác tính: TB {vp[:,1].mean():.2f} ± {vp[:,1].std():.2f} qua {len(vp)} góc nhìn.')
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown('<div class="ct">Độ ổn định</div>', unsafe_allow_html=True)
+            vp = np.asarray(ex.get('view_probs'))
+            if vp.ndim == 2 and vp.shape[1] == 2:
+                df = pd.DataFrame({'Lành tính': vp[:, 0], 'Ác tính': vp[:, 1]}, index=range(1, len(vp) + 1)); df.index.name = 'Góc nhìn (TTA)'
+                st.line_chart(df, height=190, y_label='Xác suất')
+                st.caption(f'Ác tính: TB {vp[:,1].mean():.2f} ± {vp[:,1].std():.2f} qua {len(vp)} góc nhìn.')
+            stab = out['row'].get('prediction_stability')
+            if stab is not None and np.isfinite(stab):
+                st.metric('Độ ổn định dự đoán', f'{float(stab):.2f}')
     with c4:
-        st.markdown('<div class="card"><h3>Tóm tắt kết quả</h3>', unsafe_allow_html=True)
-        st.markdown(f"- Dự đoán: **{'ác tính' if mal else 'lành tính'}** ({(p if mal else 1-p)*100:.1f}%)\n- Nguy cơ dự đoán sai: **{risk:.2f}** ({status})\n"
-                    f"- Bằng chứng trong vùng phân vùng: **{ev_share*100:.1f}%**\n" if ev_share is not None else
-                    f"- Dự đoán: **{'ác tính' if mal else 'lành tính'}**\n- Nguy cơ dự đoán sai: **{risk:.2f}** ({status})\n")
-        st.download_button('Tải bản tóm tắt (.txt)', report_text(out, ev_share, policy), file_name='tom_tat_BUS-VERIFY.txt')
-        st.caption(f"CPU: {out['inference_seconds']:.1f} giây. {version}")
-        st.markdown('</div>', unsafe_allow_html=True)
+        with st.container(border=True):
+            st.markdown('<div id="bao-cao"></div><div class="ct">Báo cáo kết quả</div>', unsafe_allow_html=True)
+            st.markdown(f"✔ Dự đoán: **{'ác tính' if mal else 'lành tính'}** ({(p if mal else 1-p)*100:.1f}%)  \n✔ Nguy cơ dự đoán sai: **{risk:.2f}** ({status})  \n"
+                        + (f"✔ Bằng chứng trong vùng phân vùng: **{ev_share*100:.1f}%**  \n" if ev_share is not None else '')
+                        + (f"✔ Kiểm chứng phản thực: **{'có đảo nhãn' if ex_cf[3] else 'không đảo nhãn'}**" if ex_cf and ex_cf[3] is not None else ''))
+            st.download_button('Xuất báo cáo (PDF)', pdf_report(out, policy), file_name='bao_cao_BUS-VERIFY.pdf', mime='application/pdf', type='primary')
+            st.caption(f"CPU: {out['inference_seconds']:.1f} giây. {version}")
 
-    st.markdown('<div class="card"><div class="flow"><div class="f1"><b>1. Nhận diện</b><br>Phân loại và phân vùng tổn thương trên ảnh siêu âm.</div>'
-                '<div class="f2"><b>2. Kiểm chứng</b><br>Can thiệp phản thực trên tổn thương, vùng quanh, vùng nền và so với vùng đối chứng.</div>'
-                '<div class="f3"><b>3. Cảnh báo</b><br>Ước lượng nguy cơ mô hình dự đoán sai và đưa ra trạng thái cảnh báo.</div></div></div>', unsafe_allow_html=True)
+    st.markdown('<div id="phuong-phap"></div>', unsafe_allow_html=True)
+    with st.container(border=True):
+        st.markdown('<div class="flow"><div class="f1"><b>1. Nhận diện</b><br>Phân loại và phân vùng tổn thương trên ảnh siêu âm.</div>'
+                    '<div class="f2"><b>2. Kiểm chứng</b><br>Can thiệp phản thực trên tổn thương, vùng quanh, vùng nền và so với vùng đối chứng.</div>'
+                    '<div class="f3"><b>3. Cảnh báo</b><br>Ước lượng nguy cơ mô hình dự đoán sai và đưa ra trạng thái cảnh báo.</div></div>', unsafe_allow_html=True)

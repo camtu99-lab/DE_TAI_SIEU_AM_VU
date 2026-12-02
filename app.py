@@ -34,9 +34,7 @@ STATUS_STYLE = {SP.STATUS_NONE: ('success', 'Chưa có dấu hiệu nguy cơ d�
                 SP.STATUS_HIGH: ('error', 'Nguy cơ mô hình dự đoán sai cao: cần người có chuyên môn xem xét.'),
                 SP.STATUS_OOS: ('warning', 'Ảnh nằm ngoài phạm vi dữ liệu đã kiểm định: kết quả không đáng tin để diễn giải.')}
 
-import dashboard as DB0
-st.markdown(DB0.CSS, unsafe_allow_html=True)
-st.markdown('<div class="hero"><h1>BreastVision-XAI V4 (BUS-VERIFY)</h1><p>Không chỉ dự đoán, mà kiểm chứng trước khi tin tưởng và cảnh báo khi dự đoán có nguy cơ sai. Công cụ nghiên cứu, không dùng để chẩn đoán.</p></div>', unsafe_allow_html=True)
+import dashboard as DB
 
 with st.sidebar:
     st.header('Giới hạn sử dụng')
@@ -56,32 +54,34 @@ except FR.RiskModelMissing as e:
     st.error(f'Thiếu hoặc hỏng gói triển khai: {e}'); st.stop()
 except Exception as e:
     st.error(f'Không nạp được mô hình: {e}'); st.stop()
-
 if not bundle.risk_enabled:
     st.error(f'Điểm nguy cơ bị tắt: {bundle.risk_error}. Ứng dụng không tạo điểm giả.'); st.stop()
 
-up = st.file_uploader('Tải ảnh siêu âm (PNG/JPG)', type=['png', 'jpg', 'jpeg'])
-if up is None:
-    st.info('Chọn một ảnh để bắt đầu.'); st.stop()
-if up.size > MAX_MB * 1024 * 1024:
-    st.error(f'Tệp lớn hơn {MAX_MB} MB.'); st.stop()
-try:
-    rgb = np.array(Image.open(io.BytesIO(up.getvalue())).convert('RGB'))
-except Exception:
-    st.error('Không đọc được ảnh (tệp hỏng hoặc không phải ảnh).'); st.stop()
 
-if st.button('Phân tích', type='primary'):
-    try:
-        with st.spinner('Đang phân loại, kiểm chứng phản thực và ước lượng nguy cơ...'):
-            st.session_state['out'] = PL.analyze_array(rgb, predictor, bundle, with_cf=True)
-    except InvalidImageError as e:
-        st.error(f'Ảnh không hợp lệ: {e}'); st.session_state.pop('out', None)
-    except Exception as e:
-        st.error(f'Lỗi khi phân tích: {e}'); st.session_state.pop('out', None)
+def input_slot(box):
+    up = box.file_uploader('Tải ảnh siêu âm (PNG/JPG)', type=['png', 'jpg', 'jpeg'], label_visibility='collapsed')
+    rgb = None
+    if up is not None:
+        if up.size > MAX_MB * 1024 * 1024:
+            box.error(f'Tệp lớn hơn {MAX_MB} MB.')
+        else:
+            try:
+                rgb = np.array(Image.open(io.BytesIO(up.getvalue())).convert('RGB'))
+            except Exception:
+                box.error('Không đọc được ảnh (tệp hỏng hoặc không phải ảnh).')
+    if rgb is not None:
+        box.image(rgb, width='stretch'); box.markdown(f'<div class="ok">Đã tải ảnh thành công: {up.name} ({rgb.shape[1]} × {rgb.shape[0]})</div>', unsafe_allow_html=True)
+        if box.button('Phân tích ngay', type='primary', width='stretch'):
+            try:
+                with st.spinner('Đang phân loại, kiểm chứng phản thực và ước lượng nguy cơ...'):
+                    st.session_state['out'] = PL.analyze_array(rgb, predictor, bundle, with_cf=True); st.session_state['name'] = up.name
+            except InvalidImageError as e:
+                box.error(f'Ảnh không hợp lệ: {e}'); st.session_state.pop('out', None)
+            except Exception as e:
+                box.error(f'Lỗi khi phân tích: {e}'); st.session_state.pop('out', None)
+    else:
+        st.session_state.pop('out', None)
+        box.caption('Chỉ dùng ảnh siêu âm vú B-mode, tối đa 15 MB.')
 
-out = st.session_state.get('out')
-if out is None:
-    st.image(rgb, caption='Ảnh đã tải', width=360); st.stop()
 
-import dashboard as DB
-DB.render_results(out, bundle.policy, f"Phiên bản {bundle.cfg.get('version')}")
+DB.page(lambda: st.session_state.get('out'), bundle.policy, input_slot, f"Phiên bản {bundle.cfg.get('version')}")
