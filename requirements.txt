@@ -8,3 +8,4 @@ scipy
 opencv-python-headless
 pillow
 joblib
+matplotlib
