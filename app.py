@@ -15,7 +15,7 @@ import ui_helpers as UI
 
 DEPLOY = os.environ.get('BUSVERIFY_DEPLOY', os.path.join(ROOT, 'deploy'))
 MAX_MB = 15
-st.set_page_config(page_title='BreastVision-XAI V4 (BUS-VERIFY)', page_icon='🩺', layout='wide')
+st.set_page_config(page_title='BreastVision-XAI V4 (BUS-VERIFY)', page_icon='🩺', layout='wide', initial_sidebar_state='collapsed')
 
 
 @st.cache_resource(show_spinner='Đang nạp mô hình (lần đầu)...')
