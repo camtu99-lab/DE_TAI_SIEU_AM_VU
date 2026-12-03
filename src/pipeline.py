@@ -89,6 +89,9 @@ class Bundle:
         return self.risk is not None and self.policy is not None
 
 
+GATE_STAT_NAMES = ['Độ sáng trung bình', 'Độ lệch chuẩn độ sáng', 'Tỉ lệ vùng có nội dung', 'Độ nét (log phương sai Laplacian)', 'Tỉ lệ điểm cháy sáng (≥250)', 'Tỉ lệ điểm tối (≤5)', 'Độ lệch màu']
+
+
 def analyze_array(rgb, predict_fn, bundle, with_cf=True, input_check=True):
     """Phân tích một ảnh người dùng: validate -> tiền xử lý -> đặc trưng -> (nếu có artifact) risk + trạng thái. Lỗi ảnh -> InvalidImageError."""
     t0 = time.time()
@@ -111,10 +114,16 @@ def analyze_array(rgb, predict_fn, bundle, with_cf=True, input_check=True):
         r = float(bundle.risk.predict_risk(df)[0])
         oos = SG.mask_plausibility(extra['mask_info']) if extra['mask'] is not None else ['no_segmentation']
         stats = FR.image_stats(img, extra['valid'])
+        gate_info = None
+        if bundle.gate is not None:
+            G = bundle.gate; sc = float(G.score(stats[None])[0]); sd = np.sqrt(np.diag(np.linalg.inv(G.prec)))
+            gate_info = dict(score=sc, threshold=float(G.thr), quantile=float(G.q), names=GATE_STAT_NAMES, values=[float(x) for x in stats], mean=[float(x) for x in G.mu],
+                             z=[float((x - m) / s) for x, m, s in zip(stats, G.mu, sd)])     # độ lệch của từng thống kê so với ảnh phát triển (đơn vị độ lệch chuẩn)
         if bundle.gate is not None and not bundle.gate.in_scope(stats):
             oos.append('image_statistics_out_of_range')
         oos = list(oos) + list(chk['oos'])         # lý do từ kiểm tra đầu vào (ảnh ghép, nhiều màu...) cộng vào lý do ngoài phạm vi
         out.update(risk=r, oos_reasons=oos, status=SP.decide_status(r, bundle.policy['t_review'], bundle.policy['t_high'], in_scope=not oos),
                    contributions=bundle.risk.contributions(df.iloc[0]))
+        out['gate'] = gate_info
         out['reference_mode'] = bool(oos)          # ngoài phạm vi: kết quả phân loại chỉ mang tính tham khảo
     return out

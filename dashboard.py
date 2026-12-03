@@ -187,6 +187,13 @@ def page(out_getter, policy, input_slot, version=''):
             elif ref:
                 st.caption('Ảnh ngoài phạm vi: không dùng điểm nguy cơ để kết luận độ tin cậy.')
             st.caption(f"Ngưỡng đã khóa: xem xét lại ≥ {policy['t_review']:.3f}; nguy cơ cao ≥ {policy['t_high']:.3f}.")
+            gi = out.get('gate')
+            if ref and gi:
+                with st.expander('Vì sao ảnh bị coi là ngoài phạm vi?'):
+                    st.markdown(f"Khoảng cách thống kê của ảnh: **{gi['score']:.2f}** (ngưỡng đã khóa **{gi['threshold']:.2f}**, phân vị {gi['quantile']*100:.1f}% của ảnh phát triển).")
+                    gt = pd.DataFrame({'Chỉ số ảnh': gi['names'], 'Ảnh này': gi['values'], 'TB ảnh phát triển': gi['mean'], 'Lệch (độ lệch chuẩn)': gi['z']})
+                    st.dataframe(gt.style.format({'Ảnh này': '{:.3f}', 'TB ảnh phát triển': '{:.3f}', 'Lệch (độ lệch chuẩn)': '{:+.1f}'}), hide_index=True, width='stretch')
+                    st.caption('Cổng này chỉ so thống kê thô của ảnh (độ sáng, độ nét, viền đen, màu) với ảnh phát triển; ảnh từ máy khác có thể lệch dù vẫn là ảnh vú hợp lệ.')
 
     c1, c2, c3, c4 = st.columns([1, 1.35, 1.1, 1])
     with c1:

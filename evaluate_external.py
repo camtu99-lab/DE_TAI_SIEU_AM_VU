@@ -37,7 +37,7 @@ def run(files, labels, analyze_fn, policy):
             o = analyze_fn(rgb)
             errs = CS.check_output(o, policy)
             rows.append(dict(file=os.path.basename(f), y=y, p_mal=o['p_malignant'], pred=int(o['label'] == 'malignant'), risk=o['risk'], status=o['status'],
-                             oos_reasons=';'.join(o.get('oos_reasons', [])), inconsistent=';'.join(errs)))
+                             oos_reasons=';'.join(o.get('oos_reasons', [])), gate_score=(o.get('gate') or {}).get('score', np.nan), gate_thr=(o.get('gate') or {}).get('threshold', np.nan), inconsistent=';'.join(errs)))
         except PP.InvalidImageError as e:
             rows.append(dict(file=os.path.basename(f), y=y, p_mal=np.nan, pred=-1, risk=np.nan, status='KHÔNG PHÂN TÍCH ĐƯỢC', oos_reasons=str(e), inconsistent=''))
     d = pd.DataFrame(rows); d['wrong'] = ((d.pred != d.y) & (d.pred >= 0)).astype(int)
