@@ -60,6 +60,7 @@ def contribution_table(contrib, top=8):
                          'Chiều tác động': ['làm TĂNG nguy cơ sai' if v > 0 else 'làm GIẢM nguy cơ sai' for v in c.values]})
 
 
-OOS_VI = {'mask_empty': 'Không phân vùng được tổn thương', 'mask_too_large': 'Mặt nạ chiếm diện tích quá lớn',
+from src import input_check as _IC
+OOS_VI = {**_IC.REASON_VI, 'mask_empty': 'Không phân vùng được tổn thương', 'mask_too_large': 'Mặt nạ chiếm diện tích quá lớn',
           'mask_fragmented': 'Mặt nạ bị chia thành quá nhiều mảnh', 'no_segmentation': 'Không có kết quả phân vùng',
           'image_statistics_out_of_range': 'Thống kê ảnh nằm ngoài phạm vi dữ liệu đã kiểm định (độ sáng, độ nét, màu...)'}

@@ -10,6 +10,7 @@ from . import robustness as RB
 from . import counterfactual_verifier as CF
 from . import failure_risk as FR
 from . import selective_prediction as SP
+from . import input_check as IC
 
 
 def extract_features(img, predict_fn, T=1.0, thr=0.5, seg_thr=0.5, min_area_frac=0.0015, cf_cfg=None, seed=0, with_shortcut=False, with_cf=True, members=None):
@@ -88,9 +89,12 @@ class Bundle:
         return self.risk is not None and self.policy is not None
 
 
-def analyze_array(rgb, predict_fn, bundle, with_cf=True):
+def analyze_array(rgb, predict_fn, bundle, with_cf=True, input_check=True):
     """Phân tích một ảnh người dùng: validate -> tiền xử lý -> đặc trưng -> (nếu có artifact) risk + trạng thái. Lỗi ảnh -> InvalidImageError."""
     t0 = time.time()
+    chk = IC.check_image(rgb) if input_check else dict(invalid=[], oos=[], metrics={})
+    if chk['invalid']:                            # ảnh hỏng/quá nhỏ/trống: KHÔNG chạy mô hình
+        raise PP.InvalidImageError('; '.join(IC.REASON_VI[r] for r in chk['invalid']))
     PP.validate_image(rgb)
     cfg = bundle.cfg
     img = PP.preprocess_image(rgb, int(cfg['img_size']))
@@ -98,7 +102,8 @@ def analyze_array(rgb, predict_fn, bundle, with_cf=True):
                                   min_area_frac=cfg['min_area_frac'], seed=int(cfg.get('seed', 0)), with_cf=with_cf or bundle.risk_enabled)   # risk cần đặc trưng CF: không bao giờ tính risk với CF bị bỏ trống
     df = add_derived(pd.DataFrame([row]))
     out = dict(image=img, row=df.iloc[0].to_dict(), extra=extra, p_malignant=float(row['p_mal']),
-               label='malignant' if row['pred'] == 1 else 'benign', inference_seconds=time.time() - t0, risk=None, status=None, contributions=None)
+               label='malignant' if row['pred'] == 1 else 'benign', inference_seconds=time.time() - t0, risk=None, status=None, contributions=None,
+               threshold=float(cfg['threshold']), temperature=float(cfg['temperature']), input_check=chk, reference_mode=False)
     if bundle.risk_enabled:
         for c in bundle.risk.feature_names:
             if c not in df:
@@ -108,6 +113,8 @@ def analyze_array(rgb, predict_fn, bundle, with_cf=True):
         stats = FR.image_stats(img, extra['valid'])
         if bundle.gate is not None and not bundle.gate.in_scope(stats):
             oos.append('image_statistics_out_of_range')
+        oos = list(oos) + list(chk['oos'])         # lý do từ kiểm tra đầu vào (ảnh ghép, nhiều màu...) cộng vào lý do ngoài phạm vi
         out.update(risk=r, oos_reasons=oos, status=SP.decide_status(r, bundle.policy['t_review'], bundle.policy['t_high'], in_scope=not oos),
                    contributions=bundle.risk.contributions(df.iloc[0]))
+        out['reference_mode'] = bool(oos)          # ngoài phạm vi: kết quả phân loại chỉ mang tính tham khảo
     return out

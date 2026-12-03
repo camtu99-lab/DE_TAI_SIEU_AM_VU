@@ -9,7 +9,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
-from src import pipeline as PL, failure_risk as FR, selective_prediction as SP
+from src import pipeline as PL, failure_risk as FR, selective_prediction as SP, consistency as CS
 from src.preprocessing import InvalidImageError
 import ui_helpers as UI
 
@@ -74,7 +74,11 @@ def input_slot(box):
         if box.button('Phân tích ngay', type='primary', width='stretch'):
             try:
                 with st.spinner('Đang phân loại, kiểm chứng phản thực và ước lượng nguy cơ...'):
-                    st.session_state['out'] = PL.analyze_array(rgb, predictor, bundle, with_cf=True); st.session_state['name'] = up.name
+                    res = PL.analyze_array(rgb, predictor, bundle, with_cf=True)
+                    errs = CS.check_output(res, bundle.policy)
+                    if errs:                                   # không bao giờ hiển thị kết quả không nhất quán
+                        raise RuntimeError('Kết quả không nhất quán: ' + '; '.join(errs))
+                    st.session_state['out'] = res; st.session_state['name'] = up.name
             except InvalidImageError as e:
                 box.error(f'Ảnh không hợp lệ: {e}'); st.session_state.pop('out', None)
             except Exception as e:

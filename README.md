@@ -9,3 +9,7 @@
 - Đã kiểm thử: nạp gói risk + chính sách khóa, `analyze_array`, bảng ba vùng, bảng đóng góp, lớp phủ mặt nạ/bằng chứng (với bộ dự đoán GIẢ chỉ để thử luồng code; thử bằng `test_flow.py`).
 - CHƯA kiểm thử: nạp `model.pt` bằng PyTorch và chạy giao diện Streamlit trên trình duyệt (môi trường soạn không có torch/streamlit). Cần chạy thử trên máy bạn, chụp ảnh giao diện và đo thời gian suy luận CPU để đưa vào báo cáo.
 - Chưa có Grad-CAM trong giao diện; hiện hiển thị bản đồ bằng chứng của chính mô hình.
+
+## Kiểm tra logic (trước khi dùng)
+- `python test_logic.py` (đặt biến `PUBLISHED=<thư mục kết quả thực nghiệm>` để đối chiếu thêm với 3 tệp dự đoán đã công bố): kiểm tra nhiệt độ/ngưỡng khóa, thứ tự ưu tiên trạng thái, kiểm tra đầu vào, tính nhất quán. Bộ dự đoán trong bài thử là GIẢ (chỉ để thử logic).
+- `python evaluate_input_check.py <thư mục ảnh hợp lệ>`: đo tỉ lệ gắn cờ nhầm của bộ kiểm tra đầu vào trên ảnh BUS-BRA/BUSI của bạn. Ngưỡng của bộ kiểm tra chưa được hiệu chỉnh trên toàn bộ dữ liệu, chỉ mới thử trên 9 ảnh siêu âm thật và các ảnh lỗi giả lập.
