@@ -131,13 +131,14 @@ def page(out_getter, policy, input_slot, version=''):
     """Dựng cả trang. input_slot(container) vẽ thẻ 'Ảnh siêu âm đầu vào'. out_getter() trả kết quả phân tích hoặc None."""
     st.markdown(CSS, unsafe_allow_html=True); st.markdown(TOPBAR, unsafe_allow_html=True)
     st.markdown('<div id="phan-tich"></div>', unsafe_allow_html=True)
+    banner = st.container()
     cA, cB, cC = st.columns([1, 1.5, 1.05])
     with cA:
         box = st.container(border=True, height=H1); box.markdown('<div class="ct">Ảnh siêu âm đầu vào</div>', unsafe_allow_html=True); input_slot(box)
         box.info(GUIDE)
     out = out_getter()
     if out is not None and out.get('standardized'):
-        st.warning('**Ảnh đã được chuẩn hóa trước khi phân tích** (chuyển xám và cắt viền đen). Đây là bước tiền xử lý NGOÀI quy trình đã kiểm định; kết quả chưa được kiểm chứng trên ảnh ngoài và phải nêu rõ trong báo cáo.')
+        banner.warning('**Ảnh đã được chuẩn hóa trước khi phân tích** (chuyển xám và cắt viền đen). Đây là bước tiền xử lý NGOÀI quy trình đã kiểm định; kết quả chưa được kiểm chứng trên ảnh ngoài và phải nêu rõ trong báo cáo.')
     if out is None:
         with cB:
             with st.container(border=True, height=H1):
