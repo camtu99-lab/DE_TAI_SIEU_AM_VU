@@ -7,6 +7,8 @@ Ngưỡng dưới đây là ngưỡng bảo thủ, chọn theo hình học/thố
 dùng evaluate_input_check.py để đo tỉ lệ gắn cờ nhầm trên thư mục ảnh hợp lệ trước khi dựa vào."""
 import numpy as np, cv2
 
+VERSION = 3   # tăng khi thay đổi giao diện hàm; app.py kiểm tra để phát hiện repo trộn tệp cũ/mới
+
 MIN_SIDE_INVALID = 64        # < 64 px: không thể phân tích
 MIN_SIDE_OOS = 160           # < 160 px: độ phân giải thấp hơn nhiều so với ảnh trong bộ dữ liệu
 ASPECT_OOS = (0.45, 2.2)     # tỉ lệ rộng/cao ngoài khoảng này: bất thường
