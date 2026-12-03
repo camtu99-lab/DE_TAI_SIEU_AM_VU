@@ -5,6 +5,8 @@ from . import selective_prediction as SP
 
 def check_output(out, policy):
     errs = []
+    if 'reference_mode' not in out or 'threshold' not in out:
+        return ['thiếu trường reference_mode/threshold: tệp src/pipeline.py trong repo là bản CŨ, cần chép đủ thư mục src mới']
     p = out.get('p_malignant'); thr = out.get('threshold'); lab = out.get('label'); r = out.get('risk'); st = out.get('status')
     if p is None or not np.isfinite(p) or not (0.0 <= p <= 1.0):
         errs.append('xác suất ác tính ngoài [0,1] hoặc không hợp lệ')

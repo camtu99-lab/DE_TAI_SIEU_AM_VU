@@ -35,6 +35,8 @@ STATUS_STYLE = {SP.STATUS_NONE: ('success', 'Chưa có dấu hiệu nguy cơ d�
                 SP.STATUS_OOS: ('warning', 'Ảnh nằm ngoài phạm vi dữ liệu đã kiểm định: kết quả không đáng tin để diễn giải.')}
 
 import dashboard as DB
+if not (hasattr(PL, 'IC') and hasattr(CS, 'check_output')):
+    st.error('Repo đang trộn tệp cũ và mới: src/pipeline.py chưa phải bản mới (thiếu kiểm tra đầu vào). Hãy chép ĐỦ toàn bộ thư mục src/ từ gói mới rồi Reboot app.'); st.stop()
 
 with st.sidebar:
     st.header('Giới hạn sử dụng')
