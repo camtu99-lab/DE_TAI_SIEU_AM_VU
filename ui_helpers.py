@@ -64,3 +64,17 @@ from src import input_check as _IC
 OOS_VI = {**_IC.REASON_VI, 'mask_empty': 'Không phân vùng được tổn thương', 'mask_too_large': 'Mặt nạ chiếm diện tích quá lớn',
           'mask_fragmented': 'Mặt nạ bị chia thành quá nhiều mảnh', 'no_segmentation': 'Không có kết quả phân vùng',
           'image_statistics_out_of_range': 'Thống kê ảnh nằm ngoài phạm vi dữ liệu đã kiểm định (độ sáng, độ nét, màu...)'}
+
+
+def perturbation_check(img, predict_fn, T, thr, seed=0):
+    """Hai biến đổi nhẹ bảo toàn nhãn để hiển thị trong thẻ 'Kiểm chứng phản thực (XAI)': tăng sáng +10% và nhiễu Gauss nhẹ (σ = 0.01 trên thang 0-1).
+    Chạy THẬT qua mô hình (không có số mẫu). Trả list dict(name, image, p_mal)."""
+    from src import uncertainty as UN
+    x = img.astype(np.float32)
+    bright = np.clip(x * 1.10, 0, 255).astype(np.uint8)
+    rng = np.random.default_rng(int(seed))
+    noisy = np.clip(x + 255.0 * 0.01 * rng.standard_normal(x.shape), 0, 255).astype(np.uint8)
+    L = np.asarray(predict_fn(np.stack([bright, noisy]))['logits'], np.float64)
+    P = UN.softmax(L, T)
+    return [dict(name='Tăng sáng (+10%)', image=bright, p_mal=float(P[0, 1])),
+            dict(name='Nhiễu nhẹ (σ = 0.01)', image=noisy, p_mal=float(P[1, 1]))]

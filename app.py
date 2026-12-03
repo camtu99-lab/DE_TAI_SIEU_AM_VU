@@ -38,17 +38,13 @@ import dashboard as DB
 if not (hasattr(PL, 'IC') and hasattr(CS, 'check_output') and getattr(PL.IC, 'VERSION', 0) >= 3 and hasattr(PL.IC, 'standardize_external')):
     st.error('Repo đang trộn tệp cũ và mới: trong thư mục src/ còn tệp cũ (thường là src/input_check.py hoặc src/pipeline.py). Hãy XÓA thư mục src/ cũ rồi chép toàn bộ thư mục src/ từ gói mới, sau đó Reboot app.'); st.stop()
 
-with st.sidebar:
-    st.header('Giới hạn sử dụng')
-    st.markdown('- Chỉ dùng cho ảnh siêu âm vú dạng B-mode.\n- Không thay thế bác sĩ; không dùng để quyết định lâm sàng.\n'
-                '- Hệ thống đã kiểm tra trên BUS-BRA và BUSI; hiệu năng trên thiết bị khác chưa được kiểm định.\n'
-                '- Phát hiện lỗi chưa chứng minh vượt trội độ tin cậy softmax có ý nghĩa thống kê.\n'
-                '- Không có trạng thái "an toàn" hay "không mắc ung thư".')
-    st.header('Bảo mật')
-    st.markdown('Ứng dụng không ghi ảnh ra đĩa. **Khi chạy cục bộ**: ảnh chỉ xử lý trong bộ nhớ, không truyền đi, chạy ngoại tuyến.  \n'
-                '**Bản online (Streamlit Cloud)**: ảnh được gửi tới máy chủ của dịch vụ nên chỉ dùng để trình diễn với ảnh từ bộ dữ liệu công khai, không tải ảnh bệnh nhân thật.')
-    st.header('Máy chạy')
-    st.text(f'{platform.system()} {platform.machine()}\nCPU: {os.cpu_count()} luồng\nThiết bị suy luận: CPU')
+FOOTER_MD = ('**Giới hạn sử dụng**\n\n- Chỉ dùng cho ảnh siêu âm vú dạng B-mode.\n- Không thay thế bác sĩ; không dùng để quyết định lâm sàng.\n'
+             '- Hệ thống đã kiểm tra trên BUS-BRA và BUSI; hiệu năng trên thiết bị khác chưa được kiểm định.\n'
+             '- Phát hiện lỗi chưa chứng minh vượt trội độ tin cậy softmax có ý nghĩa thống kê.\n'
+             '- Không có trạng thái "an toàn" hay "không mắc ung thư".\n\n'
+             '**Bảo mật**\n\nỨng dụng không ghi ảnh ra đĩa. **Khi chạy cục bộ**: ảnh chỉ xử lý trong bộ nhớ, không truyền đi, chạy ngoại tuyến.  \n'
+             '**Bản online (Streamlit Cloud)**: ảnh được gửi tới máy chủ của dịch vụ nên chỉ dùng để trình diễn với ảnh từ bộ dữ liệu công khai, không tải ảnh bệnh nhân thật.\n\n'
+             f'**Máy chạy**\n\n{platform.system()} {platform.machine()} · CPU: {os.cpu_count()} luồng · Thiết bị suy luận: CPU')
 
 try:
     bundle, predictor = load_all()
@@ -72,8 +68,9 @@ def input_slot(box):
             except Exception:
                 box.error('Không đọc được ảnh (tệp hỏng hoặc không phải ảnh).')
     if rgb is not None:
-        box.image(rgb, width=min(int(rgb.shape[1]), 340)); box.markdown(f'<div class="ok">Đã tải ảnh thành công: {up.name} ({rgb.shape[1]} × {rgb.shape[0]})</div>', unsafe_allow_html=True)
-        if box.button('Phân tích ngay', type='primary', width='stretch'):
+        frame = box.container(key='inimg'); frame.image(rgb, width='stretch')
+        box.markdown(DB.input_meta(up.name, rgb, up.size), unsafe_allow_html=True)
+        if box.button('Phân tích bằng AI', type='primary', width='stretch', key='analyze'):
             try:
                 with st.spinner('Đang phân loại, kiểm chứng phản thực và ước lượng nguy cơ...'):
                     use_std = bool(st.session_state.get('standardize', False))
@@ -82,16 +79,22 @@ def input_slot(box):
                     errs = CS.check_output(res, bundle.policy)
                     if errs:                                   # không bao giờ hiển thị kết quả không nhất quán
                         raise RuntimeError('Kết quả không nhất quán: ' + '; '.join(errs))
+                    try:                                       # 2 biến đổi nhẹ cho thẻ "Kiểm chứng phản thực (XAI)"; lỗi ở đây không làm mất kết quả chính
+                        res['perturb'] = UI.perturbation_check(res['image'], predictor, bundle.cfg['temperature'], bundle.cfg['threshold'], seed=int(bundle.cfg.get('seed', 0)))
+                    except Exception:
+                        res['perturb'] = None
                     st.session_state['out'] = res; st.session_state['name'] = up.name
             except InvalidImageError as e:
                 box.error(f'Ảnh không hợp lệ: {e}'); st.session_state.pop('out', None)
             except Exception as e:
                 box.error(f'Lỗi khi phân tích: {e}'); st.session_state.pop('out', None)
-    box.toggle('Chuẩn hóa ảnh ngoài (chuyển xám + cắt viền đen) — ngoài quy trình đã kiểm định', key='standardize', help='Mặc định tắt. Dùng cho ảnh chụp từ video/màn hình máy siêu âm khác. Kết quả cần được ghi rõ là đã chuẩn hóa.')
-    box.toggle('Chế độ đánh giá ngoài (nghiên cứu): hiện điểm nguy cơ cả khi ảnh ngoài phạm vi', key='research', help='Mặc định tắt. Điểm hiển thị chỉ để thống kê, không đáng tin với ảnh ngoài phạm vi.')
+    with box.expander('Hướng dẫn và tùy chọn nâng cao'):
+        st.markdown(DB.GUIDE)
+        st.toggle('Chuẩn hóa ảnh ngoài (chuyển xám + cắt viền đen)', key='standardize', help='Mặc định tắt. Dùng cho ảnh chụp từ video/màn hình máy siêu âm khác. Kết quả cần được ghi rõ là đã chuẩn hóa.')
+        st.toggle('Chế độ đánh giá ngoài (nghiên cứu): hiện điểm nguy cơ cả khi ảnh ngoài phạm vi', key='research', help='Mặc định tắt. Điểm hiển thị chỉ để thống kê, không đáng tin với ảnh ngoài phạm vi.')
     if rgb is None:
         st.session_state.pop('out', None)
         box.caption('Chỉ dùng ảnh siêu âm vú B-mode, tối đa 15 MB.')
 
 
-DB.page(lambda: st.session_state.get('out'), bundle.policy, input_slot, f"Phiên bản {bundle.cfg.get('version')}")
+DB.page(lambda: st.session_state.get('out'), bundle.policy, input_slot, f"Phiên bản {bundle.cfg.get('version')}", footer_md=FOOTER_MD)
