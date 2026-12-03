@@ -1,0 +1,7 @@
+[theme]
+primaryColor = "#1f6fe0"
+[browser]
+gatherUsageStats = false
+[server]
+maxUploadSize = 15
+headless = true

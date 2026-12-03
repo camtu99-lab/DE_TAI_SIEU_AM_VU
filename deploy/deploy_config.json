@@ -1,0 +1,12 @@
+{
+ "img_size": 256,
+ "temperature": 4.7934174903266475,
+ "threshold": 0.45263280407647427,
+ "seg_threshold": 0.5,
+ "min_area_frac": 0.0015,
+ "seed": 20260101,
+ "model_name": "X6",
+ "version": "V4-BUS-VERIFY-0.1",
+ "checkpoint": "model.pt",
+ "run_mode": "full_experiment"
+}
