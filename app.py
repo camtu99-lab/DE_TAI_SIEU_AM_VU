@@ -85,7 +85,8 @@ def input_slot(box):
                 box.error(f'Ảnh không hợp lệ: {e}'); st.session_state.pop('out', None)
             except Exception as e:
                 box.error(f'Lỗi khi phân tích: {e}'); st.session_state.pop('out', None)
-    else:
+    box.toggle('Chế độ đánh giá ngoài (nghiên cứu): hiện điểm nguy cơ cả khi ảnh ngoài phạm vi', key='research', help='Mặc định tắt. Điểm hiển thị chỉ để thống kê, không đáng tin với ảnh ngoài phạm vi.')
+    if rgb is None:
         st.session_state.pop('out', None)
         box.caption('Chỉ dùng ảnh siêu âm vú B-mode, tối đa 15 MB.')
 

@@ -43,8 +43,14 @@ STATUS_INFO = [(SP.STATUS_NONE, 'Chưa thấy dấu hiệu nguy cơ sai theo ng�
                (SP.STATUS_OOS, 'Ảnh khác biệt so với dữ liệu đã kiểm định', '#7a4bd1')]
 
 
-def gauge(risk, color, level, na=False):
+def gauge(risk, color, level, na=False, untrusted=False):
     c = 2 * np.pi * 52
+    if untrusted:
+        dd = c * float(np.clip(risk, 0, 1))
+        return (f'<div style="text-align:center"><svg width="170" height="170" viewBox="0 0 140 140"><circle cx="70" cy="70" r="52" fill="none" stroke="#e3e7ee" stroke-width="14"/>'
+                f'<circle cx="70" cy="70" r="52" fill="none" stroke="#aab4c3" stroke-width="14" stroke-linecap="round" stroke-dasharray="{dd:.1f} {c:.1f}" transform="rotate(-90 70 70)"/>'
+                f'<text x="70" y="66" text-anchor="middle" font-size="26" font-weight="700" fill="#7a8699">{risk:.2f}</text>'
+                '<text x="70" y="84" text-anchor="middle" font-size="9.5" fill="#a35d00">giá trị nội bộ,</text><text x="70" y="96" text-anchor="middle" font-size="9.5" fill="#a35d00">KHÔNG đáng tin (ngoài phạm vi)</text></svg></div>')
     if na:
         return ('<div style="text-align:center"><svg width="170" height="170" viewBox="0 0 140 140"><circle cx="70" cy="70" r="52" fill="none" stroke="#e3e7ee" stroke-width="14"/>'
                 '<text x="70" y="68" text-anchor="middle" font-size="30" font-weight="700" fill="#8a97aa">—</text>'
@@ -173,9 +179,12 @@ def page(out_getter, policy, input_slot, version=''):
     with cC:
         with st.container(border=True, height=H1):
             st.markdown('<div id="do-tin-cay"></div><div class="ct">Nguy cơ dự đoán sai</div>', unsafe_allow_html=True)
-            st.markdown(gauge(risk, color, level, na=ref), unsafe_allow_html=True)
+            research = bool(st.session_state.get('research', False))
+            st.markdown(gauge(risk, color, level, na=ref and not research, untrusted=ref and research), unsafe_allow_html=True)
             st.markdown(''.join(f'<div class="st {"on" if st_==status else ""}"><span style="color:{c}">●</span><div><b>{st_}</b><small>{d}</small></div></div>' for st_, d, c in STATUS_INFO), unsafe_allow_html=True)
-            if ref:
+            if ref and research:
+                st.caption('Chế độ đánh giá ngoài (nghiên cứu): điểm hiển thị để phục vụ thống kê, KHÔNG dùng để kết luận độ tin cậy vì ảnh ngoài phạm vi đã kiểm định.')
+            elif ref:
                 st.caption('Ảnh ngoài phạm vi: không dùng điểm nguy cơ để kết luận độ tin cậy.')
             st.caption(f"Ngưỡng đã khóa: xem xét lại ≥ {policy['t_review']:.3f}; nguy cơ cao ≥ {policy['t_high']:.3f}.")
 

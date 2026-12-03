@@ -13,3 +13,6 @@
 ## Kiểm tra logic (trước khi dùng)
 - `python test_logic.py` (đặt biến `PUBLISHED=<thư mục kết quả thực nghiệm>` để đối chiếu thêm với 3 tệp dự đoán đã công bố): kiểm tra nhiệt độ/ngưỡng khóa, thứ tự ưu tiên trạng thái, kiểm tra đầu vào, tính nhất quán. Bộ dự đoán trong bài thử là GIẢ (chỉ để thử logic).
 - `python evaluate_input_check.py <thư mục ảnh hợp lệ>`: đo tỉ lệ gắn cờ nhầm của bộ kiểm tra đầu vào trên ảnh BUS-BRA/BUSI của bạn. Ngưỡng của bộ kiểm tra chưa được hiệu chỉnh trên toàn bộ dữ liệu, chỉ mới thử trên 9 ảnh siêu âm thật và các ảnh lỗi giả lập.
+
+## Đánh giá ngoài có nhãn
+`python evaluate_external.py <thư mục ảnh> <nhan.csv>`: chạy mọi ảnh (kể cả ảnh bị gắn cờ ngoài phạm vi), báo cáo độ chính xác, độ nhạy, độ đặc hiệu, AUROC và tỉ lệ lỗi theo từng trạng thái cảnh báo. Không đổi nhiệt độ/ngưỡng đã khóa, không loại ảnh theo kết quả dự đoán. Bộ thử của công cụ này chỉ dùng bộ dự đoán giả để kiểm tra luồng code; chưa chạy với mô hình thật.
