@@ -107,7 +107,7 @@ def pdf_report(out, policy):
 
 
 
-H1, H2 = 720, 470
+H1, H2 = 760, 470
 
 GUIDE = ("**Hướng dẫn:** chỉ tải **một** ảnh siêu âm vú B-mode (một khung hình). Không tải ảnh ghép nhiều khung, ảnh Doppler/đàn hồi (nhiều màu), "
          "ảnh chụp màn hình/điện thoại hoặc ảnh quá nhỏ. Ảnh ngoài phạm vi chỉ cho **kết quả tham khảo**.")

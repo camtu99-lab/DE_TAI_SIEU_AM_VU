@@ -72,7 +72,7 @@ def input_slot(box):
             except Exception:
                 box.error('Không đọc được ảnh (tệp hỏng hoặc không phải ảnh).')
     if rgb is not None:
-        box.image(rgb, width='stretch'); box.markdown(f'<div class="ok">Đã tải ảnh thành công: {up.name} ({rgb.shape[1]} × {rgb.shape[0]})</div>', unsafe_allow_html=True)
+        box.image(rgb, width=min(int(rgb.shape[1]), 340)); box.markdown(f'<div class="ok">Đã tải ảnh thành công: {up.name} ({rgb.shape[1]} × {rgb.shape[0]})</div>', unsafe_allow_html=True)
         if box.button('Phân tích ngay', type='primary', width='stretch'):
             try:
                 with st.spinner('Đang phân loại, kiểm chứng phản thực và ước lượng nguy cơ...'):
